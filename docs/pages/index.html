@@ -1,0 +1,696 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OptiSight — Votre site est-il accessible ? Sûr ? Rapide ?</title>
+    <meta
+      name="description"
+      content="OptiSight audite automatiquement vos sites : accessibilité RGAA, performance et SEO. Un rapport clair, des priorités concrètes, des corrections guidées par l'IA."
+    />
+    <link rel="stylesheet" href="tokens.css" />
+    <style>
+      *, *::before, *::after { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        background: var(--color-bg);
+        color: var(--color-text);
+        font-family: var(--font-body);
+        font-size: var(--text-base);
+        font-weight: var(--weight-light);
+        line-height: var(--leading-body);
+        -webkit-font-smoothing: antialiased;
+      }
+      h1, h2, h3, h4, p, figure, ul { margin: 0; }
+      a { color: var(--color-accent-text); text-underline-offset: 3px; }
+      a:hover { color: var(--color-text); }
+      img { max-width: 100%; height: auto; }
+
+      h1, h2 {
+        font-family: var(--font-display);
+        font-weight: var(--weight-regular);
+        line-height: var(--leading-tight);
+        letter-spacing: -0.1px;
+        color: var(--color-accent);
+      }
+      h1 { font-size: clamp(2.4rem, 1.9rem + 3.4vw, 4.4rem); }
+      h2 { font-size: clamp(1.8rem, 1.35rem + 2vw, 2.8rem); }
+      h3, h4 {
+        font-family: var(--font-display);
+        font-weight: var(--weight-regular);
+        line-height: var(--leading-tight);
+        letter-spacing: -0.1px;
+        color: var(--color-accent);
+      }
+      h3 { font-size: clamp(1.25rem, 1rem + 0.9vw, 1.75rem); }
+      h4 { font-size: var(--text-lg); }
+
+      .eyebrow {
+        font-family: var(--font-mono);
+        font-size: var(--text-xs);
+        font-weight: var(--weight-bold);
+        letter-spacing: var(--tracking-caps);
+        text-transform: uppercase;
+        color: var(--color-accent);
+      }
+      .lead {
+        max-width: 68ch;
+        font-size: var(--text-lg);
+        font-weight: var(--weight-light);
+        line-height: var(--leading-body);
+        color: var(--color-text-secondary);
+      }
+      .muted { color: var(--color-text-muted); font-size: var(--text-sm); letter-spacing: 0.01em; }
+
+      :focus-visible { outline: 2px solid transparent; box-shadow: var(--focus-ring); border-radius: var(--radius-sm); }
+
+      .skip {
+        position: absolute; left: var(--space-4); top: var(--space-4); z-index: 30;
+        transform: translateY(-200%);
+        padding: var(--space-3) var(--space-5);
+        background: var(--color-surface); color: var(--color-primary);
+        border: 1px solid var(--color-primary); border-radius: var(--radius-md);
+        font-size: var(--text-sm); font-weight: var(--weight-semibold); text-decoration: none;
+        transition: transform var(--motion-fast) var(--ease-standard);
+      }
+      .skip:focus { transform: translateY(0); }
+
+      /* ---------- En-tête ---------- */
+      .app-header {
+        position: sticky; top: 0; z-index: 20;
+        background: var(--color-surface-inverse);
+        border-bottom: 3px solid var(--color-secondary);
+        padding: var(--space-3) var(--gutter);
+      }
+      .header-inner {
+        max-width: var(--container-max); margin: 0 auto;
+        display: flex; align-items: center; gap: var(--space-6);
+      }
+      .brand { display: inline-flex; align-items: center; gap: var(--space-3); color: inherit; text-decoration: none; }
+      .section .brand-name { color: var(--color-accent); }
+      .section .brand-tagline { color: var(--color-text-muted); }
+      .brand-logo { display: block; width: 40px; height: 40px; object-fit: contain; }
+      .brand-text { display: grid; gap: 1px; line-height: 1.1; }
+      .brand-name {
+        font-family: var(--font-display); font-weight: var(--weight-bold);
+        letter-spacing: var(--tracking-caps); text-transform: uppercase;
+        font-size: var(--text-lg); color: var(--color-text-inverse);
+      }
+      .brand-tagline {
+        font-family: var(--font-mono); font-size: 10px; line-height: 1.2;
+        letter-spacing: var(--tracking-label); color: var(--color-text-inverse-muted);
+      }
+      .header-nav { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); margin-inline-start: auto; }
+      .header-nav a {
+        display: inline-flex; align-items: center;
+        min-height: var(--control-height-sm); padding: 0 var(--space-3);
+        border-radius: var(--radius-md);
+        color: var(--color-text-inverse);
+        font-size: var(--text-sm); font-weight: var(--weight-semibold);
+        text-decoration: none;
+        transition: background-color var(--motion-fast) var(--ease-standard);
+      }
+      .header-nav a:hover { background: var(--color-surface-inverse-hover); color: var(--color-text-inverse); }
+      .app-header :focus-visible, .app-footer :focus-visible { outline: 2px solid transparent; box-shadow: var(--focus-ring-inverse); }
+
+      /* ---------- Sections ---------- */
+      .section { padding-block: var(--space-12); }
+      .section--surface { background: var(--color-surface); }
+      .section--inverse { background: var(--color-surface-inverse); color: var(--color-text-inverse); }
+      .section--inverse h2, .section--inverse h3 { color: var(--color-accent); }
+      .section--inverse .lead { color: var(--color-text-inverse-muted); }
+      .inner {
+        max-width: var(--container-max); margin-inline: auto; padding-inline: var(--gutter);
+        display: grid; gap: var(--space-6);
+      }
+      .section-head {
+        display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
+        gap: var(--space-3);
+      }
+      .section-head .eyebrow { color: var(--color-text-muted); }
+      .section--inverse .section-head .eyebrow { color: var(--color-text-inverse-muted); }
+
+      /* ---------- Bannière ---------- */
+      .hero {
+        position: relative;
+        background-color: var(--color-brand-navy);
+        background-image: url("img/hero-audit.jpg");
+        background-size: cover;
+        background-position: center;
+        color: var(--color-text-inverse);
+        padding-block: var(--space-16);
+        overflow: hidden;
+      }
+      .hero::before {
+        content: "";
+        position: absolute; inset: 0;
+        background: linear-gradient(90deg, rgba(15, 47, 63, 0.92) 0%, rgba(15, 47, 63, 0.68) 55%, rgba(15, 47, 63, 0.35) 100%);
+        pointer-events: none;
+      }
+      .hero > * { position: relative; z-index: 1; }
+      .hero h1 { color: var(--color-text-inverse); margin: var(--space-4) 0; max-width: 22ch; }
+      .hero .lead { color: var(--color-text-inverse-muted); }
+      .hero-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-6); }
+
+      .hero-figures {
+        display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--space-4); margin-top: var(--space-8);
+        max-width: 720px;
+      }
+      .hero-figure { border-left: 3px solid var(--color-accent); padding-left: var(--space-4); }
+      .hero-figure strong {
+        display: block;
+        font-family: var(--font-display); font-size: var(--text-2xl);
+        font-weight: var(--weight-bold); line-height: var(--leading-tight);
+        color: var(--color-text-inverse);
+      }
+      .hero-figure span {
+        font-family: var(--font-mono); font-size: var(--text-xs);
+        letter-spacing: var(--tracking-caps); text-transform: uppercase;
+        color: var(--color-text-inverse-muted);
+      }
+
+      /* ---------- Grilles ---------- */
+      .grid-3, .grid-2 { display: grid; gap: var(--content-gap); align-items: stretch; }
+      .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+      /* ---------- Cartes ---------- */
+      .card {
+        display: grid; gap: var(--space-3); align-content: start;
+        padding: var(--space-5);
+        background: var(--color-surface);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow-card);
+      }
+      .section--surface .card { background: var(--color-bg); }
+      .card h3 { margin: 0; }
+      .card p { color: var(--color-text-secondary); font-size: var(--text-sm); }
+      .card-meta {
+        display: flex; align-items: center; justify-content: space-between;
+        gap: var(--space-3); flex-wrap: wrap;
+      }
+      .card-media {
+        margin: calc(-1 * var(--space-5)) calc(-1 * var(--space-5)) var(--space-1);
+        border-bottom: 1px solid var(--color-border);
+        overflow: hidden;
+        background: var(--color-surface-sunken);
+      }
+      .card-media img { display: block; width: 100%; height: 170px; object-fit: cover; }
+
+      .list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+      .list li {
+        display: flex; gap: var(--space-3); align-items: flex-start;
+        font-size: var(--text-sm); color: var(--color-text-secondary);
+      }
+      .list li::before {
+        content: ""; flex: none; width: 6px; height: 6px; margin-top: 7px;
+        border-radius: var(--radius-pill); background: var(--color-primary);
+      }
+
+      /* ---------- Étapes ---------- */
+      .steps {
+        list-style: none; margin: 0; padding: 0;
+        display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--content-gap);
+        counter-reset: step;
+      }
+      .step {
+        counter-increment: step;
+        display: grid; gap: var(--space-2); align-content: start;
+        padding: var(--space-5);
+        background: var(--color-surface);
+        border: 1px solid var(--color-border);
+        border-top: 3px solid var(--color-accent);
+        border-radius: var(--radius-lg);
+      }
+      .step::before {
+        content: counter(step, decimal-leading-zero);
+        font-family: var(--font-mono); font-size: var(--text-sm); font-weight: var(--weight-bold);
+        letter-spacing: var(--tracking-caps); color: var(--color-accent);
+      }
+      .step h3 { font-size: var(--text-xl); }
+      .step p { color: var(--color-text-secondary); font-size: var(--text-sm); }
+
+      /* ---------- Boutons ---------- */
+      .btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+        min-height: var(--control-height); padding: 0 var(--space-5);
+        border: 1px solid transparent; border-radius: var(--radius-md);
+        font-family: var(--font-body); font-size: var(--text-sm); font-weight: var(--weight-semibold);
+        letter-spacing: var(--tracking-label); text-decoration: none; cursor: pointer;
+        transition: background-color var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard), color var(--motion-fast) var(--ease-standard);
+      }
+      .btn-accent { background: var(--color-accent); color: var(--color-on-accent); }
+      .btn-accent:hover { background: var(--color-accent-hover); color: var(--color-on-accent); }
+      .btn-outline { background: transparent; color: var(--color-text-inverse); border-color: var(--color-text-inverse-muted); }
+      .btn-outline:hover { background: var(--color-surface-inverse-hover); color: var(--color-text-inverse); border-color: var(--color-text-inverse); }
+      .btn-secondary { background: var(--color-surface); color: var(--color-text); border-color: var(--color-border-strong); }
+      .btn-secondary:hover { border-color: var(--color-primary); color: var(--color-primary); }
+
+      /* ---------- Étiquettes ---------- */
+      .tags { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+      .tag {
+        display: inline-flex; align-items: center; gap: var(--space-2);
+        padding: var(--space-1) var(--space-3); border-radius: var(--radius-sm);
+        font-family: var(--font-mono); font-size: var(--text-xs); font-weight: var(--weight-bold);
+        letter-spacing: var(--tracking-caps); text-transform: uppercase; white-space: nowrap;
+        background: var(--color-surface-sunken); color: var(--color-text-secondary);
+      }
+      .tag::before { content: ""; width: 7px; height: 7px; border-radius: var(--radius-pill); background: currentColor; }
+      .tag-info { background: var(--color-info-soft); color: var(--color-info); }
+      .tag-neutral { background: var(--color-surface-sunken); color: var(--color-text-secondary); }
+
+      /* ---------- Exemple de recommandation IA ---------- */
+      .excerpt {
+        display: grid; gap: var(--space-3);
+        padding: var(--space-5);
+        background: var(--color-surface);
+        border: 1px solid var(--color-border);
+        border-left: 4px solid var(--color-accent);
+        border-radius: var(--radius-md);
+        box-shadow: var(--shadow-card);
+      }
+      .excerpt-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+      .excerpt h3 { font-size: var(--text-xl); }
+      .excerpt p { color: var(--color-text-secondary); font-size: var(--text-sm); }
+      .excerpt .quote { font-size: var(--text-base); color: var(--color-text); }
+
+      /* ---------- Bénéfices ---------- */
+      .benefit-list {
+        list-style: none; margin: 0; padding: 0;
+        display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--space-3) var(--space-6);
+      }
+      .benefit-list li {
+        display: grid; gap: 2px; align-content: start;
+        padding-top: var(--space-3);
+        border-top: 1px solid var(--color-border);
+      }
+      .benefit-list strong {
+        font-family: var(--font-mono); font-size: var(--text-sm);
+        font-weight: var(--weight-bold); letter-spacing: var(--tracking-label);
+        color: var(--color-text);
+      }
+      .benefit-list span { font-size: var(--text-sm); color: var(--color-text-secondary); }
+
+      /* ---------- Cadoles + licence ---------- */
+      .brand-row {
+        display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-6);
+        justify-content: space-between;
+      }
+      .partner {
+        display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4);
+        padding: var(--space-4) var(--space-5);
+        background: var(--color-surface);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-lg);
+      }
+      .partner p { color: var(--color-text-secondary); font-size: var(--text-sm); max-width: 56ch; }
+
+      /* ---------- Bandeau de clôture ---------- */
+      .cta {
+        display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.6fr);
+        gap: var(--space-8); align-items: center;
+      }
+      .cta p { color: var(--color-text-inverse-muted); margin-top: var(--space-3); max-width: 60ch; }
+      .cta-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); justify-content: flex-end; }
+
+      /* ---------- Pied de page ---------- */
+      .app-footer {
+        background: var(--color-surface-inverse);
+        color: var(--color-text-inverse-muted);
+        border-top: 1px solid var(--color-surface-inverse-hover);
+        padding: var(--space-6) var(--gutter);
+      }
+      .footer-inner {
+        max-width: var(--container-max); margin: 0 auto;
+        display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: center; justify-content: space-between;
+        font-size: var(--text-sm);
+      }
+      .app-footer a { color: var(--color-text-inverse); text-decoration: none; }
+      .app-footer a:hover { text-decoration: underline; }
+      .app-footer nav { display: flex; flex-wrap: wrap; gap: var(--space-4); }
+
+      /* ---------- Adaptation ---------- */
+      @media (max-width: 1023px) {
+        .grid-3, .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .benefit-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .cta { grid-template-columns: minmax(0, 1fr); }
+        .cta-actions { justify-content: flex-start; }
+        .header-nav { margin-inline-start: 0; }
+        .header-inner { flex-wrap: wrap; gap: var(--space-3); }
+      }
+      @media (max-width: 720px) {
+        .section { padding-block: var(--space-10); }
+        .grid-2 { grid-template-columns: minmax(0, 1fr); }
+        .grid-3, .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .benefit-list { grid-template-columns: minmax(0, 1fr); }
+        .hero-figures { grid-template-columns: minmax(0, 1fr); }
+        .brand-tagline { display: none; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * { transition-duration: 1ms !important; animation-duration: 1ms !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <a class="skip" href="#main">Aller au contenu principal</a>
+
+    <header class="app-header">
+      <div class="header-inner">
+        <a class="brand" href="#main">
+          <img class="brand-logo" src="logo.png" alt="OptiSight" />
+          <span class="brand-text">
+            <span class="brand-name">OptiSight</span>
+            <span class="brand-tagline">{{ lu, compris, corrigé }}</span>
+          </span>
+        </a>
+        <nav class="header-nav" aria-label="Sommaire">
+          <a href="#pourquoi">Pourquoi</a>
+          <a href="#comment">Comment ça marche</a>
+          <a href="#ia">L'IA</a>
+          <a href="#rapport">Le rapport</a>
+          <a href="#cadoles">Cadoles</a>
+          <a href="https://github.com/afornerot/optisight" target="_blank" rel="noopener">Dépôt</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <!-- ============ BANNIÈRE ============ -->
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="inner">
+          <div>
+            <p class="eyebrow">Audit d'accessibilité RGAA, performance et SEO</p>
+            <h1 id="hero-title">Votre site est-il accessible à tous ?</h1>
+            <p class="lead">
+              Une personne sur cinq vit avec un handicap. Un site non conforme, c'est des usagers
+              qui abandonnent, un risque juridique et un référencement qui plafonne.
+              OptiSight audite votre site comme le ferait un expert — et vous dit quoi corriger
+              en premier.
+            </p>
+            <div class="hero-actions">
+              <a class="btn btn-accent" href="#rapport">Voir ce que vous obtenez</a>
+              <a class="btn btn-outline" href="#comment">Comment ça marche</a>
+            </div>
+            <div class="hero-figures" aria-label="En chiffres">
+              <div class="hero-figure">
+                <strong>5</strong>
+                <span>indicateurs audités</span>
+              </div>
+              <div class="hero-figure">
+                <strong>100 %</strong>
+                <span>du site parcouru</span>
+              </div>
+              <div class="hero-figure">
+                <strong>0</strong>
+                <span>ligne de code à écrire</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ POURQUOI ============ -->
+      <section class="section" id="pourquoi" aria-labelledby="s-pourquoi">
+        <div class="inner">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">Pourquoi auditer</p>
+              <h2 id="s-pourquoi">Un site conforme protège vos usagers, et vous</h2>
+            </div>
+            <p class="eyebrow">Accessibilité · SEO · preuves</p>
+          </div>
+          <p class="lead">
+            L'accessibilité numérique s'impose aux services publics et aux grandes entreprises,
+            les marchés l'exigent, et chaque usager en profite. OptiSight transforme une obligation
+            en avantage concret.
+          </p>
+
+          <div class="grid-3">
+            <article class="card">
+              <p class="eyebrow">Usagers</p>
+              <h3>Tout le monde en profite</h3>
+              <p>Un site lisible au clavier, contrasté et structuré sert les personnes en situation
+                de handicap — et chacun de vos visiteurs sur son téléphone ou dans le train.</p>
+            </article>
+
+            <article class="card">
+              <p class="eyebrow">Référencement</p>
+              <h3>Le SEO suit</h3>
+              <p>Titres, hiérarchie, textes alternatifs, structure : les bons réflexes d'accessibilité
+                sont ceux qu'un moteur de recherche récompense.</p>
+            </article>
+
+            <article class="card">
+              <p class="eyebrow">Maîtrise</p>
+              <h3>Des preuves, pas des promesses</h3>
+              <p>Chaque score est adossé à une mesure vérifiable. Vous savez où vous en êtes,
+                ce qui a été corrigé et ce qu'il reste à faire — chiffres à l'appui.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ COMMENT ÇA MARCHE ============ -->
+      <section class="section section--surface" id="comment" aria-labelledby="s-comment">
+        <div class="inner">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">Comment ça marche</p>
+              <h2 id="s-comment">Trois étapes, zéro expertise technique</h2>
+            </div>
+            <p class="eyebrow">Simple · automatique</p>
+          </div>
+          <p class="lead">
+            Vous indiquez une adresse. OptiSight trouve les pages, les analyse, puis vous livre un
+            rapport clair. Vous pouvez tout déléguer — ou suivre chaque étape en temps réel.
+          </p>
+
+          <ol class="steps">
+            <li class="step">
+              <h3>Vous donnez l'adresse</h3>
+              <p>Le site à auditer, et son nom. Pour un site protégé, un cookie ou un formulaire
+                de connexion suffit : OptiSight se connecte comme un visiteur autorisé.</p>
+            </li>
+            <li class="step">
+              <h3>OptiSight parcourt le site</h3>
+              <p>Les pages sont découvertes à partir du plan du site et des liens. Les doublons
+                sont écartés, sans que vous ayez à rien trier.</p>
+            </li>
+            <li class="step">
+              <h3>Vous obtenez le rapport</h3>
+              <p>Scores par indicateur, détail page par page, erreurs expliquées et priorités.
+                Un tableau de bord lisible, un PDF à transmettre, et l'IA pour comprendre le pourquoi.</p>
+            </li>
+          </ol>
+
+          <div class="grid-3">
+            <article class="card">
+              <div class="card-media">
+                <img src="img/analysis-scores.jpg" alt="Écran affichant des jauges et courbes de mesure abstraites" loading="lazy" />
+              </div>
+              <div class="card-meta">
+                <p class="eyebrow">Ce que l'on mesure</p>
+                <span class="tag tag-info">5 indicateurs</span>
+              </div>
+              <h3>Un état des lieux complet</h3>
+              <p>Chaque page est passée au crible des deux moteurs de référence — Lighthouse et
+                pa11y — puis résumée en cinq indicateurs compréhensibles.</p>
+              <div class="tags">
+                <span class="tag tag-info">RGAA</span>
+                <span class="tag tag-info">Accessibilité</span>
+                <span class="tag tag-info">Performance</span>
+                <span class="tag tag-info">Bonnes pratiques</span>
+                <span class="tag tag-info">SEO</span>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card-media">
+                <img src="img/findings-inspect.jpg" alt="Inspection d'un élément d'interface à la loupe" loading="lazy" />
+              </div>
+              <div class="card-meta">
+                <p class="eyebrow">Ce que l'on explique</p>
+                <span class="tag tag-info">La cause, pas juste la règle</span>
+              </div>
+              <h3>Des constats qui parlent</h3>
+              <p>Pour chaque anomalie, OptiSight rejoue l'élément dans la page : couleur réelle,
+                opacité, taille de cible, libellé associé. Vous savez où c'est, et pourquoi ça bloque.</p>
+              <ul class="list">
+                <li>Le levier réel : 5 composants à corriger, pas 300 occurrences</li>
+                <li>Un élément à la fois, avec le contexte exact</li>
+              </ul>
+            </article>
+
+            <article class="card">
+              <div class="card-media">
+                <img src="img/findings-prioritize.jpg" alt="Checklist cochée sur un carnet de notes, post-it orange en marge" loading="lazy" />
+              </div>
+              <div class="card-meta">
+                <p class="eyebrow">Ce que l'on priorise</p>
+                <span class="tag tag-info">Par impact</span>
+              </div>
+              <h3>Un plan de correction ordonné</h3>
+              <p>Les constats sont regroupés par composant et classés par levier : corriger un même
+                motif une fois règle des dizaines de pages. Vous commencez par ce qui rapporte le plus.</p>
+              <ul class="list">
+                <li>Les corrections à fort impact et faible coût d'abord</li>
+                <li>Un objectif clair par correctif, vérifiable au prochain audit</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ L'IA ============ -->
+      <section class="section" id="ia" aria-labelledby="s-ia">
+        <div class="inner">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">L'analyse IA</p>
+              <h2 id="s-ia">Une lecture d'expert, en langage clair</h2>
+            </div>
+            <p class="eyebrow">Pour comprendre et décider</p>
+          </div>
+          <p class="lead">
+            Des centaines de scores et d'erreurs, c'est difficile à lire. L'IA d'OptiSight les
+            transforme en une synthèse par indicateur et en recommandations priorisées : ce qu'il
+            faut faire, dans quel ordre, et pourquoi.
+          </p>
+
+          <div class="tags">
+            <span class="tag tag-info">Sans jargon</span>
+            <span class="tag tag-info">Priorisé</span>
+            <span class="tag tag-info">Une page, une question</span>
+          </div>
+
+          <figure class="excerpt" aria-label="Exemple de recommandation">
+            <div class="excerpt-head">
+              <div>
+                <p class="eyebrow">Exemple de recommandation</p>
+                <h3>Contraste insuffisant sur les libellés</h3>
+              </div>
+              <span class="tag tag-info">Accessibilité</span>
+            </div>
+            <p class="quote">
+              « Le texte gris clair sur fond blanc des champs de formulaire n'atteint pas le ratio
+              exigé. Le corriger sur le composant de formulaire suffit : il apparaît sur 12 pages. »
+            </p>
+            <p class="muted">
+              L'IA s'appuie sur les faits mesurés (couleur, opacité, contraste) pour nommer la cause
+              et orienter la correction — jamais sur une supposition. Elle reste optionnelle :
+              OptiSight mesure et rend un rapport complet sans elle.
+            </p>
+          </figure>
+        </div>
+      </section>
+
+      <!-- ============ LE RAPPORT ============ -->
+      <section class="section section--surface" id="rapport" aria-labelledby="s-rapport">
+        <div class="inner">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">Le rapport</p>
+              <h2 id="s-rapport">Ce que vous pouvez partager le jour même</h2>
+            </div>
+            <p class="eyebrow">Tableau de bord · PDF · Markdown</p>
+          </div>
+          <p class="lead">
+            Un audit ne vaut que par ce qu'il permet de décider. OptiSight livre les mêmes résultats
+            à l'écran et dans un rapport que vous pouvez joindre à une note, un devis ou un comité —
+            y compris pour vos sites protégés.
+          </p>
+
+          <ul class="benefit-list">
+            <li><strong>Vue site</strong><span>Les sites audités et leur dernier état</span></li>
+            <li><strong>Scores en un coup d'œil</strong><span>Cinq indicateurs et une note globale</span></li>
+            <li><strong>Chaque page, chaque anomalie</strong><span>Détail par page, avec le contexte</span></li>
+            <li><strong>Avant / après</strong><span>Ce qu'une mise en ligne a corrigé, ou cassé</span></li>
+            <li><strong>Progression en direct</strong><span>Suivi en temps réel de l'audit en cours</span></li>
+            <li><strong>Exportable</strong><span>PDF prêt à diffuser, Markdown à coller</span></li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ============ CADOLES ============ -->
+      <section class="section" id="cadoles" aria-labelledby="s-cadoles">
+        <div class="inner">
+          <div class="section-head">
+            <a class="brand" href="https://cadoles.com" target="_blank" rel="noopener">
+              <img class="brand-logo" src="img/cadoles.png" alt="Cadoles" />
+              <span class="brand-text">
+                <span class="brand-name">Cadoles</span>
+                <span class="brand-tagline">{{ la liberté est un choix }}</span>
+              </span>
+            </a>
+            <p class="eyebrow">Coopérative de services informatiques libres · Dijon</p>
+          </div>
+          <h2 id="s-cadoles">Développé et maintenu par Cadoles</h2>
+          <p class="lead">
+            Cadoles accompagne administrations, établissements scolaires et entreprises sur des
+            technologies ouvertes : développement sur mesure, infrastructure, support, formation.
+            OptiSight est l'un de ses outils libres, sous licence AGPL v3.
+          </p>
+
+          <div class="grid-2">
+            <div class="partner">
+              <p>
+                SCOP autofinancée depuis 2011, 15 salariés en Bourgogne-Franche-Comté.
+                Éco-conception et accessibilité (Label NR niveau 2, RGAA) : des applications
+                sobres, accessibles et durables.<br />
+                <a href="https://cadoles.com" target="_blank" rel="noopener">Découvrir Cadoles — cadoles.com</a>
+              </p>
+            </div>
+
+            <div class="card">
+              <p class="eyebrow">Contact</p>
+              <h3>Parlons de votre projet</h3>
+              <p>Décrivez votre besoin : nous vous répondons sous un jour ouvré avec une première
+                analyse écrite.</p>
+              <div class="cta-actions" style="justify-content: flex-start;">
+                <a class="btn btn-accent" href="https://cadoles.com" target="_blank" rel="noopener">Décrire votre besoin</a>
+                <a class="btn btn-secondary" href="https://github.com/afornerot/optisight" target="_blank" rel="noopener">Code source</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ CLÔTURE ============ -->
+      <section class="section section--inverse" aria-labelledby="s-cta">
+        <div class="inner">
+          <div class="cta">
+            <div>
+              <p class="eyebrow">OptiSight</p>
+              <h2 id="s-cta">Sachez où vous en êtes, et quoi corriger</h2>
+              <p>
+                Un audit clair, des priorités concrètes, des preuves exportables — pour rendre
+                votre site accessible à tous et le prouver.
+              </p>
+            </div>
+            <div class="cta-actions">
+              <a class="btn btn-accent" href="#comment">Comment ça marche</a>
+              <a class="btn btn-outline" href="https://github.com/afornerot/optisight" target="_blank" rel="noopener">Code source sur GitHub</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <div class="footer-inner">
+        <span>© OptiSight — audit RGAA, accessibilité et SEO · Licence AGPL v3 · outil libre de <a href="https://cadoles.com" target="_blank" rel="noopener">Cadoles</a></span>
+        <nav aria-label="Liens de pied de page">
+          <a href="https://cadoles.com" target="_blank" rel="noopener">cadoles.com</a>
+          <a href="https://github.com/afornerot/optisight" target="_blank" rel="noopener">github.com/afornerot/optisight</a>
+          <a href="#main">Haut de page</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>
