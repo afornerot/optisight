@@ -49,16 +49,16 @@ class PageReport
     private ?array $rgaaWarnings = [];
 
     // SEO metadata
-    #[ORM\Column(type: Types::STRING, nullable: true)]
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $seoTitle = null;
 
-    #[ORM\Column(type: Types::STRING, nullable: true)]
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $seoDescription = null;
 
     #[ORM\Column(type: Types::INTEGER, nullable: true)]
     private ?int $seoH1Count = null;
 
-    #[ORM\Column(type: Types::STRING, nullable: true)]
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $seoCanonical = null;
 
     #[ORM\Column(type: Types::JSON, nullable: true)]

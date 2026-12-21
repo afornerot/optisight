@@ -573,8 +573,9 @@ class AnalysisController extends AbstractController
         if ($isXhr) {
             $url = $report->getUrl();
             $cookieHeader = $analysis->getSite()->getCookieHeader();
+            $siteRootUrl = $analysis->getSite()->getRootUrl();
 
-            return new StreamedResponse(function () use ($url, $cookieHeader, $report) {
+            return new StreamedResponse(function () use ($url, $cookieHeader, $siteRootUrl, $report) {
                 // Meme piege : lighthouse + pa11y + eventuels appels reseau
                 // depassent les30 s de php.ini sur une page lourde.
                 set_time_limit(0);
@@ -592,7 +593,7 @@ class AnalysisController extends AbstractController
 
                 // Les deux moteurs tournent en parallele : les demarrer avant
                 // d'en attendre un divise par deux le temps de la page.
-                $lhProcess = $this->lighthouse->start($url, $cookieHeader);
+                $lhProcess = $this->lighthouse->start($url, $cookieHeader, $siteRootUrl);
                 $paProcess = $this->pa11y->start($url, $cookieHeader);
                 $lhResult = $this->lighthouse->parse($lhProcess, $url);
 

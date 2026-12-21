@@ -62,6 +62,11 @@ services:
     arguments:
       $projectDir: '%kernel.project_dir%'
 
+  # La config Lighthouse (robots.txt du sous-répertoire) vit dans misc/.
+  App\Service\LighthouseService:
+    arguments:
+      $projectDir: '%kernel.project_dir%'
+
   App\Mcp\Resources\GuideMcpResource:
     arguments:
       $projectDir: '%kernel.project_dir%'

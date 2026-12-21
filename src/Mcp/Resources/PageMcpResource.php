@@ -105,11 +105,12 @@ class PageMcpResource
         // construit avec getCookieHeader(). Sans cela les moteurs chargeaient
         // la page de connexion et page.analyze annonçait des scores faux.
         $cookieHeader = $site?->getCookieHeader();
+        $siteRootUrl = $site?->getRootUrl();
         $url = $report->getUrl();
 
         // Les deux moteurs tournent en parallele : les demarrer avant d'en
         // attendre un divise le temps de l'analyse par page.
-        $lhProcess = $this->lighthouseService->start($url, $cookieHeader);
+        $lhProcess = $this->lighthouseService->start($url, $cookieHeader, $siteRootUrl);
         $paProcess = $this->pa11yService->start($url, $cookieHeader);
         $lhResult = $this->lighthouseService->parse($lhProcess, $url);
         if ($lhResult) {

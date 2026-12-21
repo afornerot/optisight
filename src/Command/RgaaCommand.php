@@ -7,6 +7,7 @@ use App\Entity\PageReport;
 use App\Service\LighthouseService;
 use App\Service\Pa11yService;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\Persistence\ManagerRegistry;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -22,6 +23,7 @@ class RgaaCommand extends Command
         private LighthouseService $lighthouse,
         private Pa11yService $pa11y,
         private LoggerInterface $logger,
+        private ManagerRegistry $doctrine,
     ) {
         parent::__construct();
     }
@@ -104,7 +106,7 @@ class RgaaCommand extends Command
                 // Chromium. Les demarrer tous les deux avant d'en attendre un
                 // divise le temps par page (14 s -> ~7 s) sans changer le
                 // resultat.
-                $lhProcess = $this->lighthouse->start($page['url'], $cookieHeader);
+                $lhProcess = $this->lighthouse->start($page['url'], $cookieHeader, $site->getRootUrl());
                 $paProcess = $this->pa11y->start($page['url'], $cookieHeader);
                 $lhResult = $this->lighthouse->parse($lhProcess, $page['url']);
                 $paResult = $this->pa11y->parse($paProcess, $page['url']);
@@ -166,9 +168,20 @@ class RgaaCommand extends Command
 
             $output->writeln("DONE:{$total} page(s) analysée(s).");
             $this->logger->info('RGAA analysis completed', ['total' => $total]);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             $this->logger->error('RGAA analysis failed', ['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
-            $this->em->clear();
+            // Un echec de flush ferme l'EntityManager : sans reset, le find()
+            // ci-dessous jette EntityManagerClosed et l'analyse reste bloquee
+            // en statut "running" pour toujours.
+            if (!$this->em->isOpen()) {
+                $this->doctrine->resetManager();
+                $manager = $this->doctrine->getManager();
+                if ($manager instanceof EntityManagerInterface) {
+                    $this->em = $manager;
+                }
+            } else {
+                $this->em->clear();
+            }
             $analysis = $this->em->getRepository(Analysis::class)->find($id);
             if ($analysis) {
                 $analysis->setStatus(Analysis::STATUS_FAILED);

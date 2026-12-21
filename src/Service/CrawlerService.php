@@ -300,6 +300,7 @@ class CrawlerService
     private function sitemapUrls(string $rootUrl, ?string $cookieHeader, ?callable $isExcluded): array
     {
         $origin = $this->originOf($rootUrl);
+        $siteBase = $this->siteBaseOf($rootUrl);
         $siteAuthority = $this->authorityOf($rootUrl);
         $headers = [
             'User-Agent' => ($_ENV['CRAWL_USER_AGENT'] ?? 'optisight-bot/1.0'),
@@ -308,15 +309,26 @@ class CrawlerService
             $headers['Cookie'] = $cookieHeader;
         }
 
+        // Un site servi dans un sous-repertoire a son propre robots.txt et son
+        // propre sitemap sous ce prefixe : ceux de l'origine concernent l'hote
+        // entier et peuvent etre une page HTML (cf. LighthouseService).
         $maps = [];
-        $robots = $this->fetch($origin . '/robots.txt', $headers);
+        $robots = $this->fetch($siteBase . '/robots.txt', $headers);
         if ($robots !== null && preg_match_all('/^\s*Sitemap:\s*(\S+)\s*$/im', $robots, $m)) {
             foreach ($m[1] as $declared) {
                 $maps[] = trim($declared);
             }
         }
+        if ($maps === [] && $siteBase !== $origin) {
+            $robots = $this->fetch($origin . '/robots.txt', $headers);
+            if ($robots !== null && preg_match_all('/^\s*Sitemap:\s*(\S+)\s*$/im', $robots, $m)) {
+                foreach ($m[1] as $declared) {
+                    $maps[] = trim($declared);
+                }
+            }
+        }
         if ($maps === []) {
-            $maps[] = $origin . '/sitemap.xml';
+            $maps[] = $siteBase . '/sitemap.xml';
         }
 
         $maxFiles = max(1, (int) $this->env('CRAWL_SITEMAP_MAX_FILES', '10'));
@@ -391,6 +403,18 @@ class CrawlerService
         $port = parse_url($url, PHP_URL_PORT);
 
         return $scheme . '://' . $host . ($port !== null ? ':' . $port : '');
+    }
+
+    /**
+     * Point d'entree du site : origine et prefixe de chemin (sans slash final).
+     * Une racine de site vaut l'origine ; un site en sous-repertoire garde son
+     * prefixe pour y chercher robots.txt et sitemap.
+     */
+    private function siteBaseOf(string $url): string
+    {
+        $path = rtrim((string) (parse_url($url, PHP_URL_PATH) ?: ''), '/');
+
+        return $this->originOf($url) . $path;
     }
 
     /** Resout une URL absolue, racine-reliee ou relative contre une page. */

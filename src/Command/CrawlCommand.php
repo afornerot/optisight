@@ -5,6 +5,7 @@ namespace App\Command;
 use App\Entity\Site;
 use App\Service\CrawlerService;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
@@ -17,6 +18,7 @@ class CrawlCommand extends Command
     public function __construct(
         private EntityManagerInterface $em,
         private CrawlerService $crawler,
+        private ManagerRegistry $doctrine,
     ) {
         parent::__construct();
     }
@@ -133,8 +135,19 @@ class CrawlCommand extends Command
                 $site->setCrawlMetadata($crawlData);
                 $this->em->flush();
             }
-        } catch (\Exception $e) {
-            $this->em->clear();
+        } catch (\Throwable $e) {
+            // Un echec de flush ferme l'EntityManager : sans reset, le find()
+            // ci-dessous jette EntityManagerClosed et le crawl reste bloque
+            // en statut "running".
+            if (!$this->em->isOpen()) {
+                $this->doctrine->resetManager();
+                $manager = $this->doctrine->getManager();
+                if ($manager instanceof EntityManagerInterface) {
+                    $this->em = $manager;
+                }
+            } else {
+                $this->em->clear();
+            }
             $site = $this->em->getRepository(Site::class)->find($id);
             if ($site) {
                 $site->setCrawlStatus(Site::CRAWL_STATUS_FAILED);

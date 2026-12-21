@@ -251,6 +251,35 @@ class CrawlerServiceTest extends TestCase
         );
     }
 
+    public function testItSeedsASubdirectorySiteFromItsOwnRobotsAndSitemap(): void
+    {
+        $_ENV['CRAWL_SITEMAP'] = '1';
+        $_ENV['CRAWL_DEDUP_SHAPE'] = '0';
+
+        $requested = [];
+        $client = new MockHttpClient(function (string $method, string $url) use (&$requested): MockResponse {
+            $requested[] = $url;
+
+            return match ($url) {
+                'https://terium.org/wordpress/cadoles/robots.txt' => new MockResponse("User-agent: *\nSitemap: https://terium.org/wordpress/cadoles/wp-sitemap.xml\n"),
+                'https://terium.org/wordpress/cadoles/wp-sitemap.xml' => new MockResponse('<urlset><url><loc>https://terium.org/wordpress/cadoles/deep/</loc></url></urlset>'),
+                'https://terium.org/wordpress/cadoles' => new MockResponse('<html lang="fr"><title>Accueil</title></html>', ['response_headers' => ['content-type' => 'text/html']]),
+                default => new MockResponse('<html lang="fr"><title>Profond</title></html>', ['response_headers' => ['content-type' => 'text/html']]),
+            };
+        });
+
+        $pages = (new CrawlerService($client, new NullLogger()))->crawl('https://terium.org/wordpress/cadoles');
+
+        $this->assertSame(
+            ['https://terium.org/wordpress/cadoles/robots.txt', 'https://terium.org/wordpress/cadoles/wp-sitemap.xml'],
+            array_slice($requested, 0, 2)
+        );
+        $this->assertSame(
+            ['https://terium.org/wordpress/cadoles', 'https://terium.org/wordpress/cadoles/deep'],
+            array_column($pages, 'url')
+        );
+    }
+
     public function testItKeepsOnePageWhenAnotherDeclaresItAsItsCanonical(): void
     {
         $_ENV['CRAWL_DEDUP_SHAPE'] = '0';
